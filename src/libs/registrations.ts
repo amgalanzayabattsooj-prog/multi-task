@@ -5,6 +5,7 @@ import type { RegistrationPayload } from "@/schemas";
 
 export const uploadProfileImage = async (file: File): Promise<string> => {
   const id = randomUUID();
+  console.log(process.env.BLOB_READ_WRITE_TOKEN);
 
   const blob = await put(`profile-images/${id}`, file, { access: "private", contentType: file.type });
 

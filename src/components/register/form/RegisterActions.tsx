@@ -7,10 +7,12 @@ type RegisterActionsType = {
   isSubmitting: boolean;
 };
 
-export const RegisterActions = ({ step, isSubmitting, onBack }: RegisterActionsType) => {
-  let label = step === 2 ? "Create my profile" : "Continue";
-
-  if (isSubmitting) label = "Creating profile...";
+export const RegisterActions = ({ step, onBack, isSubmitting }: RegisterActionsType) => {
+  const label = isSubmitting
+    ? "Creating profile..."
+    : step === 2
+      ? "Create my profile"
+      : "Continue";
 
   return (
     <>

@@ -6,7 +6,7 @@ import { defaults, fields } from "@/constants";
 import { Button } from "@/components/ui/button";
 import { registrationFormSchema } from "@/schemas";
 import { RegisterActions } from "./RegisterActions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { RegisterStep } from "../form/steps/RegisterStep";
 import { RegisterSkeleton } from "./RegisterSkeleton";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,7 +25,6 @@ export const RegisterForm = () => {
   const [isHydrating, setIsHydrating] = useState(true);
   const [error, setError] = useState("");
   const [step, setStep] = useState<FormStep | 3>(0);
-  const uploadedImage = useRef<UploadedImageType | null>(null);
 
   const { reset, setFocus } = form;
   const { isSubmitting } = form.formState;
@@ -49,18 +48,13 @@ export const RegisterForm = () => {
   useEffect(focusStep, [isHydrating, step, setFocus]);
 
   const submit = async (values: RegisterValues) => {
-    setError("");
-
     try {
       const file = values.profileImage;
-      if (uploadedImage.current?.file !== file) {
-        uploadedImage.current = { file, pathname: await uploadProfileImage(file) };
-      }
+      const pathname = await uploadProfileImage(file);
 
       const { firstName, lastName, email, phoneNumber, dateOfBirth } = values;
-      await saveProfile({ firstName, lastName, email, phoneNumber, dateOfBirth, profileImage: uploadedImage.current.pathname });
+      await saveProfile({ firstName, lastName, email, phoneNumber, dateOfBirth, profileImage: pathname });
 
-      uploadedImage.current = null;
       clearDraft();
       reset(defaults);
       setStep(3);
@@ -101,17 +95,13 @@ export const RegisterForm = () => {
         <form noValidate onSubmit={handleSubmit}>
           <RegisterStep step={step} form={form} disabled={isSubmitting} />
           {error && (
-            <div className="flex gap-2 p-3 mt-5 text-xs border rounded-lg border-[#49375c] border-[#ff92a7]/20 bg-[#ff92a7]/5 text-[#ff92a7]">
+            <div className="flex gap-2 p-3 mt-5 text-xs border rounded-lg border-[#ff92a7]/20 bg-[#ff92a7]/5 text-[#ff92a7]">
               <AlertCircle className="size-4 shrink-0" />
               {error}
             </div>
           )}
           {step === 3 ? (
-            <Button
-              type="button"
-              onClick={startOver}
-              className="h-11 w-full bg-[linear-gradient(105deg,#b694ff,#e5bdff)] text-[#241332] enabled:hover:brightness-108"
-            >
+            <Button type="button" onClick={startOver} className="h-11 w-full bg-[linear-gradient(105deg,#b694ff,#e5bdff)] text-[#241332] enabled:hover:brightness-108">
               Start over
               <ArrowRight className="shrink-0" size={16} />
             </Button>
