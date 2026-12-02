@@ -25,6 +25,8 @@ const Home = () => {
         <section className="relative z-10">
           <h1 className="h-48 w-full text-[#faf5ff] sm:h-56 md:h-64 lg:h-80 xl:h-96 2xl:h-112">
             <GlitchText
+              color="white"
+              fontSize={150}
               mode="rgb"
               trigger="always"
               speed={2.2}
