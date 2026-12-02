@@ -1,17 +1,18 @@
-import type { RegisterValues } from "@/schemas";
-import type { Control, FieldPath } from "react-hook-form";
+import type { registrationFormSchema } from "@/schemas";
+import type { z } from "zod";
+import type { Control } from "react-hook-form";
 
 declare global {
-  type FormStep = 0 | 1 | 2;
+  type RegisterValues = z.infer<typeof registrationFormSchema>;
 
-  type UploadResult = { url: string };
+  type FormStep = 0 | 1 | 2;
 
   type ApiError = { error: string };
 
   type UploadedImageType = {
     file: File;
-    result: UploadResult;
+    pathname: string;
   };
 
-  type RegistrationFieldProps<Name extends FieldPath<RegisterValues>> = { control: Control<RegisterValues>; name: Name };
+  type RegistrationFieldProps<Name extends keyof RegisterValues> = { control: Control<RegisterValues>; name: Name };
 }

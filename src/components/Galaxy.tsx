@@ -1,7 +1,72 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import './Galaxy.css';
+import { useEffect, useRef, type HTMLAttributes } from 'react';
+
+export type GalaxyDirection = 'forward' | 'backward';
+
+export interface GalaxyProps extends HTMLAttributes<HTMLDivElement> {
+  focal?: [number, number];
+  rotation?: [number, number];
+  starSpeed?: number;
+  density?: number;
+  hueShift?: number;
+  disableAnimation?: boolean;
+  speed?: number;
+  mouseInteraction?: boolean;
+  glowIntensity?: number;
+  saturation?: number;
+  mouseRepulsion?: boolean;
+  repulsionStrength?: number;
+  twinkleIntensity?: number;
+  rotationSpeed?: number;
+  autoCenterRepulsion?: number;
+  transparent?: boolean;
+  lightMode?: boolean;
+  starColors?: string[];
+  starSize?: number;
+  flareIntensity?: number;
+  layers?: number;
+  direction?: GalaxyDirection;
+  clickWarp?: boolean;
+  intro?: boolean;
+  backgroundColor?: string;
+  opacity?: number;
+  dpr?: number;
+}
+
+type Settings = {
+  focal: number[];
+  rotation: number[];
+  starSpeed: number;
+  density: number;
+  hueShift: number;
+  disableAnimation: boolean;
+  speed: number;
+  mouseInteraction: boolean;
+  glowIntensity: number;
+  saturation: number;
+  mouseRepulsion: boolean;
+  repulsionStrength: number;
+  twinkleIntensity: number;
+  rotationSpeed: number;
+  autoCenterRepulsion: number;
+  transparent: boolean;
+  lightMode: boolean;
+  palette: string[];
+  starSize: number;
+  flareIntensity: number;
+  layers: number;
+  reverse: boolean;
+  clickWarp: boolean;
+  intro: boolean;
+  backgroundColor?: string;
+  opacity: number;
+  dpr?: number;
+};
+
+type Program = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
+
+type Variant = { program: WebGLProgram | null; linked: Program | null; done: boolean };
 
 const MAX_LAYERS = 8;
 const MAX_COLORS = 4;
@@ -202,11 +267,11 @@ void main() {
   }
 }`;
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-const keyOf = (palette, repel, warp) => (palette ? 4 : 0) + (repel ? 2 : 0) + (warp ? 1 : 0);
+const keyOf = (palette: boolean, repel: boolean, warp: boolean) => (palette ? 4 : 0) + (repel ? 2 : 0) + (warp ? 1 : 0);
 
-const start = (gl, palette, repel, warp) => {
+const start = (gl: WebGL2RenderingContext, palette: boolean, repel: boolean, warp: boolean) => {
   const defines = `${palette ? '#define PALETTE' : ''}${repel ? '#define REPEL' : ''}${warp ? '#define WARP' : ''}`;
   const program = gl.createProgram();
   const vertex = gl.createShader(gl.VERTEX_SHADER);
@@ -225,9 +290,9 @@ const start = (gl, palette, repel, warp) => {
   return program;
 };
 
-const finish = (gl, program) => {
+const finish = (gl: WebGL2RenderingContext, program: WebGLProgram): Program | null => {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  const uniforms = {};
+  const uniforms: Record<string, WebGLUniformLocation | null> = {};
   const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < count; i++) {
     const info = gl.getActiveUniform(program, i);
@@ -267,12 +332,12 @@ const Galaxy = ({
   className = '',
   style,
   ...rest
-}) => {
-  const containerRef = useRef(null);
-  const canvasRef = useRef(null);
-  const wakeRef = useRef(null);
+}: GalaxyProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wakeRef = useRef<(() => void) | null>(null);
   const palette = Array.isArray(starColors) ? starColors.filter(Boolean).slice(0, MAX_COLORS) : [];
-  const settings = {
+  const settings: Settings = {
     focal: Array.isArray(focal) ? focal : [0.5, 0.5],
     rotation: Array.isArray(rotation) ? rotation : [1, 0],
     starSpeed,
@@ -317,8 +382,8 @@ const Galaxy = ({
     if (!container || !canvas || !gl) return undefined;
 
     const parallel = gl.getExtension('KHR_parallel_shader_compile');
-    const programs = new Map();
-    const entry = (palette, repel, warp) => {
+    const programs = new Map<number, Variant>();
+    const entry = (palette: boolean, repel: boolean, warp: boolean) => {
       const key = keyOf(palette, repel, warp);
       let found = programs.get(key);
       if (!found) {
@@ -327,7 +392,7 @@ const Galaxy = ({
       }
       return found;
     };
-    const variant = (palette, repel, warp, wait) => {
+    const variant = (palette: boolean, repel: boolean, warp: boolean, wait: boolean) => {
       const found = entry(palette, repel, warp);
       if (!found.done && found.program) {
         if (!wait && parallel && !gl.getProgramParameter(found.program, parallel.COMPLETION_STATUS_KHR)) return null;
@@ -352,11 +417,12 @@ const Galaxy = ({
 
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const cache = new Map();
-    const parse = (value, fallback) => {
+    const cache = new Map<string, number[]>();
+    const parse = (value: string | undefined, fallback: number[]): number[] => {
       if (!value) return fallback;
       const key = String(value);
-      if (cache.has(key)) return cache.get(key);
+      const cached = cache.get(key);
+      if (cached) return cached;
       let rgb = fallback;
       if (probe) {
         probe.clearRect(0, 0, 1, 1);
@@ -436,7 +502,7 @@ const Galaxy = ({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    const frame = now => {
+    const frame = (now: number) => {
       raf = 0;
       if (!visible || document.hidden) return;
       const s = settingsRef.current;
@@ -488,7 +554,7 @@ const Galaxy = ({
       wake();
     };
 
-    const locate = event => {
+    const locate = (event: PointerEvent) => {
       const rect = container.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
@@ -497,12 +563,12 @@ const Galaxy = ({
       pointer.y = 1 - y / Math.max(1, rect.height);
     };
 
-    const onPointerMove = event => {
+    const onPointerMove = (event: PointerEvent) => {
       locate(event);
       wake();
     };
 
-    const onPointerDown = event => {
+    const onPointerDown = (event: PointerEvent) => {
       const s = settingsRef.current;
       locate(event);
       if (!pointer.inside || !s.clickWarp || reduce) return;
@@ -510,7 +576,7 @@ const Galaxy = ({
       wake();
     };
 
-    const onPointerUp = event => {
+    const onPointerUp = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') pointer.inside = false;
     };
 
@@ -582,8 +648,13 @@ const Galaxy = ({
   });
 
   return (
-    <div ref={containerRef} className={`galaxy-container${className ? ` ${className}` : ''}`} style={style} {...rest}>
-      <canvas ref={canvasRef} className="galaxy-canvas" aria-hidden="true" />
+    <div
+      ref={containerRef}
+      className={['relative h-full w-full overflow-hidden', className].filter(Boolean).join('')}
+      style={style}
+      {...rest}
+    >
+      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
     </div>
   );
 };
